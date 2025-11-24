@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MaxCoin Elite - Minimal</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS remains the same as the previous minimal version */
+        :root {
+            --bg: #121212;
+            --surface: #1E1E1E;
+            --primary: #4CAF50;
+            --accent: #FF5722;
+            --text: #E0E0E0;
+            --text-secondary: #9E9E9E;
+            --card-border: #333;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 80px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        * { box-sizing: border-box; }
+
+        /* General Styles */
+        h1, h2, h3, h4, h5, h6 { color: var(--text); margin-top: 0; margin-bottom: 10px; font-weight: 700; }
+        small { font-size: 0.85em; color: var(--text-secondary); }
+
+        /* LOADING SCREEN */
+        #loading {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 9000;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .loader {
+            border: 4px solid var(--surface); border-top: 4px solid var(--primary);
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LOGIN MODAL */
+        #login-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 5000;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .login-box {
+            width: 100%; max-width: 320px; background: var(--surface);
+            padding: 30px; border-radius: 10px; text-align: center;
+            border: 1px solid var(--card-border);
+        }
+        .login-inp {
+            width: 100%; padding: 14px; background: var(--bg);
+            border: 1px solid var(--card-border); color: var(--text);
+            margin: 15px 0; border-radius: 6px; text-align: center;
+            font-size: 1em;
+        }
+
+        /* BUTTONS (Flat Design) */
+        .btn-primary {
+            width: 100%; padding: 14px; background: var(--primary);
+            color: white; border: none; border-radius: 6px;
+            font-weight: 700; font-size: 16px; cursor: pointer;
+            transition: background 0.1s;
+        }
+        .btn-primary:hover { background: #5CB85C; }
+        .btn-primary:active { transform: translateY(1px); }
+
+        .btn-secondary {
+            background: var(--bg); border: 1px solid var(--card-border);
+            color: var(--text-secondary); padding: 8px 15px; border-radius: 6px;
+            cursor: pointer; transition: all 0.1s;
+        }
+        .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* HEADER */
+        .header {
+            background: var(--surface);
+            padding: 25px 20px 20px;
+            border-radius: 0 0 20px 20px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .user-info {
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--text-secondary); font-size: 0.9em; margin-bottom: 15px;
+        }
+        .user-info .status { color: var(--primary); font-weight: 600; }
+        .balance-display {
+            font-family: 'Inter', sans-serif; font-size: 3em; font-weight: 800;
+            color: var(--primary);
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin-bottom: 15px;
+        }
+        /* New: Hide Coin Icon and show Taka symbol only */
+        .balance-display i { display: none; }
+        .balance-display span:before { content: "৳ "; }
+        
+        /* LIVE TICKER */
+        .live-ticker {
+            background: var(--bg);
+            padding: 8px 15px;
+            margin-top: 15px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            font-size: 0.8em;
+            color: var(--primary);
+            display: flex; align-items: center; gap: 8px;
+            overflow: hidden;
+        }
+        .live-ticker i { color: var(--accent); }
+
+        /* SECTION HEADINGS */
+        .section-heading { padding: 20px 20px 10px; font-size: 1.2em; }
+
+        /* GAME GRID */
+        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 20px; }
+        .game-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--card-border);
+            transition: all 0.1s ease;
+            min-height: 120px;
+        }
+        .game-card:active { transform: scale(0.98); border-color: var(--primary); }
+        .game-card i { font-size: 2.5em; margin-bottom: 10px; color: var(--primary); }
+        .game-card-text { font-weight: 600; font-size: 1em; color: var(--text); }
+
+        /* Specific Game Icon Colors (Kept for contrast) */
+        .game-card.spin i { color: #FFA000; }
+        .game-card.scratch i { color: #64DD17; }
+        .game-card.math i { color: #2979FF; }
+        .game-card.daily i { color: #D500F9; }
+
+        /* NOTICES & INFO BOXES */
+        .info-box {
+            background: var(--surface);
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin: 20px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: var(--text);
+            border-bottom: 1px solid var(--card-border);
+        }
+        .info-box.alert {
+            border-left-color: var(--accent);
+            background: #331A1A;
+            color: var(--accent);
+        }
+        .info-box b { color: var(--primary); }
+        .info-box b:before { content: "৳ "; }
+
+        /* REFERRAL */
+        .ref-section { text-align: center; padding: 20px; }
+        .ref-link-box {
+            background: var(--bg);
+            border: 1px solid var(--primary);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+            color: var(--primary);
+            font-family: 'monospace', sans-serif;
+            word-break: break-all;
+            font-size: 0.9em;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+
+        /* MODAL STYLES */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 3000;
+            justify-content: center; align-items: center; flex-direction: column;
+            padding: 20px;
+        }
+        .modal-content {
+            background: var(--surface);
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 320px;
+            width: 100%;
+            border: 1px solid var(--card-border);
+        }
+
+        /* WHEEL SPIN */
+        .wheel-wrap { width: 250px; height: 250px; position: relative; margin: 20px auto; }
+        .wheel {
+            width: 100%; height: 100%; border-radius: 50%;
+            border: 5px solid var(--primary);
+            background: conic-gradient(
+                #FF4081 0deg 60deg, #FFC107 60deg 120deg, #4CAF50 120deg 180deg,
+                #2196F3 180deg 240deg, #9C27B0 240deg 300deg, #00BCD4 300deg 360deg
+            );
+            transition: transform 4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .arrow {
+            position: absolute; top: -15px; left: 50%;
+            transform: translateX(-50%); width: 0; height: 0;
+            border-left: 15px solid transparent; border-right: 15px solid transparent;
+            border-top: 25px solid var(--accent); z-index: 10;
+        }
+
+        /* SCRATCH CARD */
+        .scratch-container {
+            position: relative; width: 250px; height: 150px;
+            background: var(--bg); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; margin: 20px auto;
+            border: 1px solid var(--primary);
+        }
+        .scratch-reveal-text { font-size: 2.5em; font-weight: 800; color: var(--primary); z-index: 1; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
+
+        /* TASKS & FUTURE */
+        .list-section { padding: 0 20px; }
+        .list-card {
+            background: var(--surface);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid var(--primary);
+            transition: transform 0.1s ease;
+        }
+        .list-card:active { transform: scale(0.98); }
+        .list-card .task-title { font-weight: 600; color: var(--text); }
+        .list-card .task-reward { color: var(--primary); font-weight: 700; font-size: 0.9em; }
+        .list-card .task-reward:before { content: "৳ "; }
+
+        /* WITHDRAWAL */
+        .wd-section { padding: 20px; }
+        .payment-options { display: flex; gap: 10px; margin-bottom: 20px; }
+        .pay-opt {
+            flex: 1; background: var(--surface);
+            border: 1px solid var(--card-border);
+            padding: 15px 10px; border-radius: 8px;
+            text-align: center; cursor: pointer;
+            opacity: 0.8; transition: all 0.1s ease;
+        }
+        .pay-opt.selected {
+            border-color: var(--primary); opacity: 1;
+            background: #2A3A2A;
+        }
+        .pay-opt img { height: 35px; margin-bottom: 8px; filter: grayscale(30%); transition: filter 0.1s; }
+        .pay-opt.selected img { filter: grayscale(0%); }
+        .pay-opt span { font-weight: 600; color: var(--text); }
+
+        .custom-input {
+            width: 100%; background: var(--surface);
+            border: 1px solid var(--card-border);
+            padding: 15px; border-radius: 6px;
+            color: var(--text); margin-bottom: 15px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.1s ease;
+        }
+        .custom-input:focus { border-color: var(--primary); }
+
+        /* NAV BAR */
+        .nav-bar {
+            position: fixed; bottom: 0; width: 100%; height: 70px;
+            background: #191919;
+            border-top: 1px solid var(--card-border);
+            display: flex; justify-content: space-around; align-items: center;
+            z-index: 100;
+        }
+        .nav-item {
+            text-align: center; color: var(--text-secondary);
+            font-size: 1.1em; width: 20%;
+            transition: color 0.1s ease, transform 0.1s ease;
+            padding: 5px 0;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+        }
+        .nav-item i { font-size: 1.5em; margin-bottom: 2px; }
+        .nav-item span { font-size: 0.7em; font-weight: 600; }
+        .nav-item.active { color: var(--primary); transform: translateY(-2px); }
+        .nav-item:active { transform: scale(0.95); }
+
+        /* Page transitions */
+        .page { display: none; animation: fadeIn 0.3s forwards; opacity: 0; }
+        .page.active { display: block; opacity: 1; }
+        @keyframes fadeIn { from{opacity:0; transform: translateY(10px);} to{opacity:1; transform: translateY(0);} }
+
+    </style>
+</head>
+<body>
+
+    <div id="loading">
+        <div class="loader"></div>
+        <p style="margin-top: 15px; color: var(--text-secondary);">Connecting...</p>
+    </div>
+
+    <div id="login-modal">
+        <div class="login-box">
+            <i class="fas fa-fingerprint" style="font-size:50px; color:var(--primary); margin-bottom:20px;"></i>
+            <h3>LOGIN REQUIRED</h3>
+            <p style="font-size:12px; color:var(--text-secondary); margin-bottom:15px;">Enter ID to continue.</p>
+            <input type="text" id="login-id" class="login-inp" placeholder="Enter Your User ID">
+            <button class="btn-primary" onclick="manualLogin()">LOGIN</button>
+        </div>
+    </div>
+
+    <div id="home" class="page active">
+        <div class="header">
+            <div class="user-info">
+                <span><i class="fas fa-user-circle"></i> <span id="u-name">...</span></span>
+                <span class="status">Online <i class="fas fa-circle" style="font-size:0.7em;"></i></span>
+            </div>
+            <div class="balance-display"><i class="fas fa-coins"></i> <span id="bal-main">0</span></div>
+            <div class="live-ticker">
+                <i class="fas fa-broadcast-tower"></i>
+                <marquee id="live-pay-text">System initializing data stream...</marquee>
+            </div>
+        </div>
+
+        <h3 class="section-heading">EXPLORE & EARN</h3>
+        <div class="game-grid">
+            <div class="game-card spin" onclick="playGame('spin')"><i class="fas fa-dharmachakra"></i><span class="game-card-text">Spin Wheel</span></div>
+            <div class="game-card scratch" onclick="playGame('scratch')"><i class="fas fa-ticket-alt"></i><span class="game-card-text">Scratch Card</span></div>
+            <div class="game-card math" onclick="playGame('math')"><i class="fas fa-calculator"></i><span class="game-card-text">Math Challenge</span></div>
+            <div class="game-card daily" onclick="playGame('daily')"><i class="fas fa-gift"></i><span class="game-card-text">Daily Bonus</span></div>
+        </div>
+
+        <div class="info-box" style="margin-top:20px;"><i class="fas fa-info-circle"></i> <span id="home-notice-text">Important announcements will appear here.</span></div>
+    </div>
+
+    <div id="tasks" class="page">
+        <h3 class="section-heading">ACTIVE MISSIONS</h3>
+        <div id="task-list" class="list-section">
+            <div class="list-card" id="task-dummy1">
+                <div>
+                    <div class="task-title">Dummy Task 1: Visit Website</div>
+                    <small>Reward: <span class="task-reward">50</span></small>
+                </div>
+                <button class="btn-secondary" onclick="doTask('dummy1', 'https://www.google.com', 50, this)">Start</button>
+            </div>
+            <div class="list-card" id="task-dummy2">
+                <div>
+                    <div class="task-title">Dummy Task 2: Join Telegram Channel</div>
+                    <small>Reward: <span class="task-reward">100</span></small>
+                </div>
+                <button class="btn-secondary" onclick="doTask('dummy2', 'https://t.me/telegram', 100, this)">Start</button>
+            </div>
+             <div class="info-box alert" style="margin:20px 20px 0;"><i class="fas fa-exclamation-triangle"></i> This list is static. Connect Firebase to load real tasks!</div>
+        </div>
+    </div>
+
+    <div id="future" class="page">
+        <h3 class="section-heading">FUTURE ROADMAP</h3>
+        <div id="future-list" class="list-section">
+            <div class="list-card">
+                <div>
+                    <div class="task-title">New Game: Crypto Hunt</div>
+                    <small>Expected Q3 2024</small>
+                </div>
+                <i class="fas fa-chart-line status-icon"></i>
+            </div>
+            <div class="list-card">
+                <div>
+                    <div class="task-title">Enhanced Referral System</div>
+                    <small>Coming Soon!</small>
+                </div>
+                <i class="fas fa-users-cog status-icon"></i>
+            </div>
+            <div class="info-box" style="margin:20px 20px 0;"><i class="fas fa-lightbulb"></i> <span id="future-notice-text">Stay tuned for exciting updates!</span></div>
+        </div>
+    </div>
+
+    <div id="wallet" class="page">
+        <h3 class="section-heading">WITHDRAW FUNDS</h3>
+        <div class="wd-section">
+            <div class="info-box alert" style="margin-bottom:20px;"><i class="fas fa-exclamation-triangle"></i> <span id="wd-notice-text">Please ensure your details are correct.</span></div>
+            
+            <p style="margin-bottom:10px; font-weight:600;">Choose Payment Method:</p>
+            <div class="payment-options">
+                <div class="pay-opt selected" onclick="selPay('bkash', this)">
+                    <img src="https://freelogopng.com/images/all_img/1656235623bkash-logo-png.png" alt="bKash">
+                    <span>bKash</span>
+                </div>
+                <div class="pay-opt" onclick="selPay('nagad', this)">
+                    <img src="https://freelogopng.com/images/all_img/1679248787nagad-logo.png" alt="Nagad">
+                    <span>Nagad</span>
+                </div>
+            </div>
+            <input type="number" id="wd-num" class="custom-input" placeholder="Your Mobile Number (e.g., 01XXXXXXXXX)">
+            <input type="number" id="wd-amt" class="custom-input" placeholder="Withdrawal Amount (৳ Taka)">
+            <button class="btn-primary" onclick="withdraw()"><i class="fas fa-wallet" style="margin-right:8px;"></i>REQUEST WITHDRAWAL</button>
+        </div>
+    </div>
+
+    <div id="refer" class="page">
+        <h3 class="section-heading">REFER & EARN</h3>
+        <div class="ref-section">
+            <i class="fas fa-users-gear" style="font-size:50px; color:var(--primary); margin-bottom:20px;"></i>
+            <p style="color:var(--text-secondary); font-size:1.1em;">Invite friends and boost your earnings!</p>
+            <div class="info-box" style="text-align:left;">
+                <span id="ref-rules-text">Share your unique link and earn when your friends join and play. (Static rule for demo)</span><br><br>
+                <b>Referral Bonus: <span id="ref-bonus-show" style="color:var(--primary);">100</span> per referral!</b>
+            </div>
+            <p style="font-size:0.9em; color:var(--text-secondary); margin-top:20px;">Your unique referral link:</p>
+            <div class="ref-link-box" id="ref-link"><i class="fas fa-link"></i> Generating Link...</div>
+            <button class="btn-primary" onclick="copyRef()"><i class="fas fa-copy" style="margin-right:8px;"></i>COPY LINK</button>
+        </div>
+    </div>
+
+    <div id="modal-spin" class="modal">
+        <div class="modal-content">
+            <h3>Spin the Wheel!</h3>
+            <div class="wheel-wrap"><div class="arrow"></div><div class="wheel" id="wheel"></div></div>
+            <button class="btn-primary" style="width:auto; padding:12px 40px; margin-top:30px;" onclick="doSpin()"><i class="fas fa-play" style="margin-right:8px;"></i>SPIN</button>
+            <button class="btn-secondary" style="margin-top:20px;" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+    
+    <div id="modal-scratch" class="modal">
+        <div class="modal-content">
+            <h3>Scratch & Win!</h3>
+            <div class="scratch-container">
+                <div class="scratch-reveal-text"><span id="scratch-val">0</span></div>
+                <canvas id="scratch-canvas" width="250" height="150"></canvas>
+            </div>
+            <p style="color:var(--text-secondary); margin-top:10px;">Scratch to reveal your prize!</p>
+            <button class="btn-secondary" style="margin-top:20px;" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="nav('home',this)"><i class="fas fa-home"></i><span>Home</span></div>
+        <div class="nav-item" onclick="nav('tasks',this)"><i class="fas fa-tasks"></i><span>Tasks</span></div>
+        <div class="nav-item" onclick="nav('future',this)"><i class="fas fa-star"></i><span>Future</span></div>
+        <div class="nav-item" onclick="nav('wallet',this)"><i class="fas fa-wallet"></i><span>Wallet</span></div>
+        <div class="nav-item" onclick="nav('refer',this)"><i class="fas fa-share-alt"></i><span>Refer</span></div>
+    </div>
+
+    <script>
+        // --- SECURE CONFIGURATION ---
+        const BOT_USERNAME = 'Incomett_bot'; 
+        const TELEGRAM_BOT_TOKEN = '8533486410:AAGyHpsDmb5QYobhzxOAcFOXV1oNpJt7dno'; 
+        const ADMIN_CHAT_ID = '6150627881'; 
+
+        // --- FIREBASE INITIALIZATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyD1ccfsQq-7BGqvsA8lJBMtiBaBAM51sf4",
+            authDomain: "cx-incombidity.firebaseapp.com",
+            databaseURL: "https://cx-incombidity-default-rtdb.firebaseio.com",
+            projectId: "cx-incombidity",
+            storageBucket: "cx-incombidity.firebasestorage.app",
+            messagingSenderId: "688804165190",
+            appId: "1:688804165190:web:924d5eeefb2b59c17e7c47"
+        };
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        
+        // --- CORE VARIABLES ---
+        let uid = null; 
+        const today = new Date().toDateString();
+        const LOCAL_STORAGE_KEY = 'mce_uid_save';
+        const PENDING_TASK_KEY = 'mce_pending_task';
+        
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+
+        window.onload = () => {
+            setTimeout(loadApp, 500); 
+        };
+
+        function loadApp() {
+            document.getElementById('loading').style.display = 'none';
+
+            let storedUid = localStorage.getItem(LOCAL_STORAGE_KEY);
+            let userName = 'User'; 
+            
+            // Step 1: Determine UID
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                uid = tg.initDataUnsafe.user.id.toString();
+                userName = tg.initDataUnsafe.user.first_name || 'User';
+                localStorage.setItem(LOCAL_STORAGE_KEY, uid);
+            } else if (storedUid) {
+                uid = storedUid;
+            } else {
+                 document.getElementById('login-modal').style.display = 'flex';
+                 return;
+            }
+
+            // Step 2: Check for pending tasks and initialize app
+            checkPendingTask(); 
+            checkAndLogin(uid, userName);
+        }
+
+        // --- AUTHENTICATION & DATA LOADING (Using Firebase) ---
+
+        window.manualLogin = () => {
+            const input = document.getElementById('login-id').value.trim();
+            if(input) {
+                uid = input;
+                localStorage.setItem(LOCAL_STORAGE_KEY, uid);
+                document.getElementById('login-modal').style.display = 'none';
+                checkAndLogin(uid, 'Manual User');
+            } else alert("Enter valid ID");
+        }
+
+        function checkAndLogin(userId, userName) {
+            db.ref('users/' + userId).once('value').then((snap) => {
+                if (!snap.exists()) {
+                    // Auto Create Account
+                    db.ref('users/' + userId).set({
+                        balance: 0,
+                        name: userName,
+                        joined: firebase.database.ServerValue.TIMESTAMP,
+                        blocked: false
+                    });
+                } else if (snap.val().blocked) {
+                    alert("Your account is blocked!");
+                    return;
+                }
+                // Account verified, Load App
+                initApp();
+            });
+        }
+
+        function initApp() {
+            document.getElementById('u-name').innerText = uid;
+            
+            // FIX: Use confirmed Bot Username for referral link
+            document.getElementById('ref-link').innerText = `https://t.me/${BOT_USERNAME}?start=${uid}`;
+            
+            // Real-time Balance listener
+            db.ref('users/'+uid+'/balance').on('value', s => { 
+                if(s.val() !== null) {
+                    document.getElementById('bal-main').innerText = s.val(); 
+                }
+            });
+
+            loadSettings();
+            loadTasks(); 
+            updateGameCardStatuses();
+        }
+
+        function loadSettings() {
+             db.ref('settings').once('value').then(s => {
+                const d = s.val() || {};
+                
+                document.getElementById('home-notice-text').innerText = d.notice || "Welcome!";
+                document.getElementById('wd-notice-text').innerText = d.withdrawNote || "Minimum withdrawal is 500৳. Processing takes 24 hours.";
+                document.getElementById('ref-rules-text').innerText = d.referNote || "Invite a friend and get 10% of their earnings forever!";
+                document.getElementById('ref-bonus-show').innerText = d.referBonus || "100";
+            });
+        }
+
+        // --- TASK & GAME LImit Checks (Using Firebase) ---
+
+        function checkPendingTask() {
+            const pending = localStorage.getItem(PENDING_TASK_KEY);
+            if (pending) {
+                localStorage.removeItem(PENDING_TASK_KEY);
+
+                const [k, r] = pending.split('|');
+                const reward = parseInt(r);
+
+                if (!k || isNaN(reward)) return;
+
+                 db.ref(`users/${uid}/completedTasks/${k}`).once('value').then(snap => {
+                     if (!snap.exists()) {
+                         giveReward(reward, 'task'); 
+                         db.ref(`users/${uid}/completedTasks/${k}`).set(true);
+                         alert(`Welcome Back! Task ${k} Completed Successfully! ৳${reward} added.`);
+                         loadTasks();
+                     }
+                 });
+            }
+        }
+
+        function setPlayed(type) {
+            db.ref(`users/${uid}/lastPlayed/${type}`).set(today);
+            updateGameCardStatuses();
+        }
+        
+        function updateGameCardStatuses() {} 
+
+        // 2. GAMES
+        window.closeModals = () => document.querySelectorAll('.modal').forEach(m=>m.style.display='none');
+        window.playGame = (type) => {
+            db.ref(`users/${uid}/lastPlayed/${type}`).once('value').then(s => {
+                if(s.val() === today) {
+                    alert("Today's limit over! Try again tomorrow.");
+                    return;
+                }
+                
+                if(type==='spin') document.getElementById('modal-spin').style.display='flex';
+                else if(type==='scratch') { document.getElementById('modal-scratch').style.display='flex'; initScratch(); }
+                else if(type==='math') { 
+                    if(prompt("5+5=?")=='10') {
+                        giveReward(5, 'math'); 
+                        setPlayed('math');
+                    } else {
+                        alert("Wrong Answer!"); 
+                    }
+                }
+                else if(type==='daily') { 
+                    giveReward(10, 'daily');
+                    setPlayed('daily');
+                }
+            });
+        }
+
+        window.doSpin = () => {
+            document.getElementById('wheel').style.transform = `rotate(${Math.floor(3000+Math.random()*3000)}deg)`;
+            setTimeout(() => { 
+                giveReward(Math.floor(Math.random()*5)+1, 'spin');
+                setPlayed('spin');
+                closeModals(); 
+            }, 4000);
+        }
+
+        function initScratch() {
+            const c=document.getElementById('scratch-canvas'), ctx=c.getContext('2d');
+            let r=Math.floor(Math.random()*3)+1; document.getElementById('scratch-val').innerText=r;
+            ctx.fillStyle="#555"; ctx.fillRect(0,0,250,150); 
+            let s=0, d=false;
+            
+            const scratch=(x,y)=>{ 
+                ctx.globalCompositeOperation='destination-out'; 
+                ctx.beginPath(); 
+                ctx.arc(x,y,15,0,Math.PI*2); 
+                ctx.fill(); 
+                s++; 
+                if(s>100 && !d){ 
+                    d=true; 
+                    setTimeout(()=>{ 
+                        giveReward(r, 'scratch'); 
+                        setPlayed('scratch');
+                        closeModals(); 
+                    },1000); 
+                } 
+            }
+            c.ontouchmove=(e)=>{e.preventDefault(); const r=c.getBoundingClientRect(); scratch(e.touches[0].clientX-r.left, e.touches[0].clientY-r.top);}
+            c.onmousemove=(e)=>{if(e.buttons===1){const r=c.getBoundingClientRect(); scratch(e.clientX-r.left, e.clientY-r.top);}}
+        }
+        
+        function giveReward(amt, type) {
+            alert(`Won ৳${amt}!`);
+            
+            db.ref(`users/${uid}`).update({
+                balance: firebase.database.ServerValue.increment(amt)
+            });
+        }
+
+        // 3. TASKS
+        function loadTasks() {
+             db.ref(`users/${uid}/completedTasks`).once('value').then(snap => {
+                const doneTasks = snap.val() || {};
+                const taskIds = ['dummy1', 'dummy2'];
+                taskIds.forEach(k => {
+                    const isDone = doneTasks[k] === true;
+                    const button = document.querySelector(`#task-${k} button`);
+                    if (button && isDone) {
+                        button.disabled = true;
+                        button.innerText = 'Completed';
+                        button.style.background = 'grey';
+                        button.style.borderColor = 'grey';
+                    } else if (button) {
+                         button.disabled = false;
+                         button.innerText = 'Start';
+                         button.style.background = 'var(--bg)'; 
+                         button.style.borderColor = 'var(--card-border)';
+                    }
+                });
+            });
+        }
+
+        window.doTask = (k, l, r, buttonElement) => { 
+            db.ref(`users/${uid}/completedTasks/${k}`).once('value').then(snap => {
+                if (snap.val() === true) {
+                    alert("Task already completed.");
+                    return;
+                }
+                
+                buttonElement.disabled = true;
+                buttonElement.innerText = 'Verifying (4s)...';
+                
+                localStorage.setItem(PENDING_TASK_KEY, `${k}|${r}`);
+                
+                if (tg.openLink) {
+                    tg.openLink(l);
+                } else {
+                    window.open(l, '_blank');
+                }
+                
+                setTimeout(() => { 
+                    if (localStorage.getItem(PENDING_TASK_KEY)) {
+                        giveReward(r, 'task'); 
+                        db.ref(`users/${uid}/completedTasks/${k}`).set(true);
+                        localStorage.removeItem(PENDING_TASK_KEY); 
+                        
+                        buttonElement.innerText = 'Completed';
+                        buttonElement.style.background = 'grey';
+                        buttonElement.style.borderColor = 'grey';
+                        alert(`Task Completed! ৳${r} added automatically.`);
+                        loadTasks();
+                    }
+                }, 4000); 
+            });
+        }
+
+        // 4. WITHDRAW
+        window.withdraw=()=>{ 
+            const n=document.getElementById('wd-num').value.trim();
+            const a = parseInt(document.getElementById('wd-amt').value); 
+            
+            if(!n || isNaN(a) || a <= 0){
+                 alert("Please enter a valid number and amount.");
+                 return;
+            }
+
+            db.ref('users/'+uid).once('value').then(snap => {
+                const userData = snap.val() || {};
+                const currentBalance = userData.balance || 0;
+                
+                if (currentBalance >= a) {
+                    // 1. Deduct balance in Firebase
+                    db.ref(`users/${uid}`).update({
+                        balance: firebase.database.ServerValue.increment(-a)
+                    }).then(() => {
+                        
+                        // 2. Push withdrawal request to Firebase
+                        const reqKey = db.ref('withdrawals').push({
+                            uid: uid,
+                            name: userData.name || 'User',
+                            number: n,
+                            amount: a,
+                            method: pm,
+                            status: 'Pending',
+                            timestamp: firebase.database.ServerValue.TIMESTAMP
+                        }).key;
+                        
+                        alert(`Withdrawal of ৳${a} submitted to ${pm}.`); 
+                        document.getElementById('wd-num').value = ''; 
+                        document.getElementById('wd-amt').value = ''; 
+                        
+                        // --- SEND WITHDRAWAL NOTIFICATION TO ADMIN ---
+                        const message = `🚨 NEW WITHDRAWAL REQUEST 🚨\n\n🆔 User: ${uid}\n👤 Name: ${userData.name || 'N/A'}\n💰 Amount: ৳${a}\n💳 Method: ${pm}\n📞 Number: ${n}\n\nRequest ID: ${reqKey}`;
+                        
+                        fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                chat_id: ADMIN_CHAT_ID,
+                                text: message,
+                                parse_mode: 'HTML'
+                            })
+                        }).catch(e => console.error("Telegram Notification Failed:", e));
+                        // ---------------------------------------------
+
+                    });
+                } else {
+                    alert("Insufficient balance!");
+                }
+            });
+        }
+        
+        // 5. UTILITY & REFERRAL COPY FIX (Functions remain same)
+        let pm='bkash';
+        window.selPay=(m,e)=>{ 
+            pm=m; 
+            document.querySelectorAll('.pay-opt').forEach(x=>x.classList.remove('selected')); 
+            e.classList.add('selected'); 
+        }
+
+        window.copyRef=()=>{ 
+            const t=document.getElementById('ref-link').innerText;
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(t).then(() => {
+                    alert("Link Copied!");
+                }).catch(err => {
+                    console.error('Async Copy failed: ', err);
+                    fallbackCopyTextToClipboard(t);
+                });
+            } else {
+                fallbackCopyTextToClipboard(t);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = 'fixed'; 
+            ta.style.opacity = '0'; 
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                alert("Link Copied! (Fallback)");
+            } catch (err) {
+                alert('Could not copy link. Please copy manually.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        window.nav=(p,e)=>{ 
+            document.querySelectorAll('.page').forEach(x=>x.classList.remove('active')); 
+            document.getElementById(p).classList.add('active'); 
+            document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active')); 
+            e.classList.add('active'); 
+        }
+    </script>
+</body>
+</html>
